@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Painel de Gestão de Obras — INDUMAX</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root{
+  --ink:#070D18;
+  --panel:#101C31;
+  --panel-2:#17273e;
+  --line:#25384F;
+  --amber:#F5A623;
+  --amber-dim:#8A5E14;
+  --cyan:#35D2C4;
+  --text:#ECF2FA;
+  --text-dim:#8199B8;
+  --danger:#E8553D;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+
+html,body{
+  width:100%;height:100%;
+  background:var(--ink);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  overflow:hidden;
+}
+
+/* subtle schematic / circuit background */
+.grid-bg{
+  position:fixed; inset:0; z-index:0; opacity:.35;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size:64px 64px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 0%, transparent 75%);
+}
+.grid-bg::after{
+  content:"";
+  position:absolute; inset:0;
+  background-image:
+    radial-gradient(circle, var(--cyan) 1.5px, transparent 1.5px);
+  background-size:64px 64px;
+  opacity:.18;
+}
+
+.stage{
+  position:relative; z-index:1;
+  width:100%; height:100%;
+  display:flex; flex-direction:column;
+}
+
+/* header */
+header{
+  height:104px; flex:0 0 auto;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 56px;
+}
+.brand{display:flex; align-items:center; gap:16px;}
+.brand .mark{width:14px;height:36px;background:var(--amber);border-radius:2px;}
+.brand h1{
+  font-family:'Barlow Condensed'; font-weight:700; font-size:34px;
+  letter-spacing:.5px; text-transform:uppercase;
+}
+.brand span{
+  display:block; font-family:'JetBrains Mono'; font-size:13px;
+  color:var(--text-dim); letter-spacing:2px; margin-top:2px;
+}
+.clock{text-align:right; font-family:'JetBrains Mono';}
+.clock .time{font-size:38px; font-weight:700; color:var(--amber); line-height:1;}
+.clock .date{font-size:14px; color:var(--text-dim); margin-top:6px; text-transform:capitalize;}
+
+/* hazard divider */
+.hazard{
+  height:6px; flex:0 0 auto;
+  background:repeating-linear-gradient(135deg, var(--amber) 0 18px, #0A0F17 18px 36px);
+  opacity:.85;
+}
+
+/* main */
+main{flex:1 1 auto; position:relative; padding:44px 56px;}
+.slide{
+  position:absolute; inset:44px 56px;
+  opacity:0; transform:translateY(14px);
+  transition:opacity .6s ease, transform .6s ease;
+  pointer-events:none;
+}
+.slide.active{opacity:1; transform:translateY(0); pointer-events:auto;}
+
+/* ---- OVERVIEW SLIDE ---- */
+.slide-title{
+  font-family:'Barlow Condensed'; font-weight:600; font-size:30px;
+  text-transform:uppercase; letter-spacing:1px; color:var(--text-dim);
+  margin-bottom:22px; display:flex; align-items:center; gap:12px;
+}
+.slide-title::before{content:"";width:8px;height:8px;background:var(--amber);border-radius:50%;}
+
+.grid-cards{
+  display:grid; grid-template-columns:repeat(3,1fr); gap:22px;
+}
+.card{
+  background:var(--panel); border:1px solid var(--line); border-radius:10px;
+  padding:22px 24px;
+}
+.card .code{
+  font-family:'JetBrains Mono'; font-size:15px; color:var(--amber); letter-spacing:1px;
+}
+.card .client{
+  font-family:'Barlow Condensed'; font-weight:600; font-size:26px; margin-top:4px;
+}
+.card .desc{font-size:13.5px; color:var(--text-dim); margin-top:2px; line-height:1.4;}
+.card .loc{
+  font-family:'JetBrains Mono'; font-size:12px; color:var(--text-dim);
+  margin-top:10px; text-transform:uppercase; letter-spacing:.5px;
+}
+
+.gauge-bar{margin-top:18px;}
+.gauge-bar .row{display:flex; justify-content:space-between; align-items:baseline;}
+.gauge-bar .pct{font-family:'Barlow Condensed'; font-weight:700; font-size:28px; color:var(--text);}
+.gauge-bar .days{font-family:'JetBrains Mono'; font-size:12px; color:var(--cyan);}
+.track{
+  position:relative; height:14px; margin-top:8px; border-radius:3px;
+  background:var(--panel-2, #17273e);
+  border:1px solid var(--line); overflow:hidden;
+}
+.track .fill{
+  position:absolute; inset:0; width:0%; border-radius:2px;
+  background:linear-gradient(90deg, var(--amber-dim), var(--amber));
+}
+.track .ticks{
+  position:absolute; inset:0; display:flex;
+}
+.track .ticks i{flex:1; border-right:1px solid rgba(7,13,24,.55);}
+.track .ticks i:last-child{border-right:none;}
+
+/* ---- FOCUS SLIDE ---- */
+.focus{display:flex; gap:60px; align-items:center; height:100%;}
+.focus .gauge-ring{flex:0 0 auto; position:relative; width:300px; height:300px;}
+.focus .gauge-ring svg{transform:rotate(-90deg);}
+.focus .gauge-ring .center{
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+}
+.focus .gauge-ring .center .num{font-family:'Barlow Condensed'; font-weight:700; font-size:78px; color:var(--amber); line-height:1;}
+.focus .gauge-ring .center .lbl{font-family:'JetBrains Mono'; font-size:13px; color:var(--text-dim); letter-spacing:2px; margin-top:6px;}
+
+.focus .info{flex:1;}
+.focus .info .code{font-family:'JetBrains Mono'; color:var(--amber); font-size:17px; letter-spacing:1px;}
+.focus .info h2{font-family:'Barlow Condensed'; font-weight:700; font-size:48px; margin-top:6px;}
+.focus .info .sub{font-size:16px; color:var(--text-dim); margin-top:6px; max-width:640px; line-height:1.5;}
+
+.meta-row{display:flex; gap:40px; margin-top:32px;}
+.meta-row .item .k{font-family:'JetBrains Mono'; font-size:12px; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px;}
+.meta-row .item .v{font-family:'Barlow Condensed'; font-weight:600; font-size:24px; margin-top:4px;}
+.meta-row .item .v.warn{color:var(--danger);}
+.meta-row .item .v.ok{color:var(--cyan);}
+
+.milestones{margin-top:30px;}
+.milestones .k{font-family:'JetBrains Mono'; font-size:12px; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px;}
+.milestones ul{list-style:none;}
+.milestones li{
+  display:flex; align-items:center; gap:10px; font-size:15px;
+  padding:7px 0; border-bottom:1px dashed var(--line); color:var(--text);
+}
+.milestones li .dot{width:7px;height:7px;border-radius:50%;background:var(--cyan); flex:0 0 auto;}
+
+/* ---- INFO SLIDE ---- */
+.info-slide{display:flex; flex-direction:column; align-items:flex-start; justify-content:center; height:100%; max-width:900px;}
+.info-slide .tag{
+  font-family:'JetBrains Mono'; font-size:13px; color:var(--ink); background:var(--amber);
+  padding:6px 14px; border-radius:4px; letter-spacing:1px; text-transform:uppercase; font-weight:700;
+}
+.info-slide h2{font-family:'Barlow Condensed'; font-weight:700; font-size:56px; margin-top:20px; line-height:1.05;}
+.info-slide p{font-size:19px; color:var(--text-dim); margin-top:16px; line-height:1.6; max-width:760px;}
+
+/* footer */
+footer{
+  height:64px; flex:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+  padding:0 56px; border-top:1px solid var(--line);
+}
+.footer-note{font-family:'JetBrains Mono'; font-size:12.5px; color:var(--text-dim);}
+.footer-note b{color:var(--cyan); font-weight:500;}
+.dots{display:flex; align-items:center; gap:10px;}
+.dot-wrap{position:relative; width:34px; height:5px; background:var(--line); border-radius:3px; overflow:hidden;}
+.dot-wrap .prog{position:absolute; inset:0; width:0%; background:var(--amber);}
+.dot-wrap.active .prog{animation:fillProg 8s linear forwards;}
+.dot-wrap.done .prog{width:100%; background:var(--amber-dim);}
+@keyframes fillProg{from{width:0%;}to{width:100%;}}
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<div class="stage">
+  <header>
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <h1>Gestão de Projetos</h1>
+        <span>INDUMAX SISTEMAS DE ENERGIA · ITUMBIARA/GO</span>
+      </div>
+    </div>
+    <div class="clock">
+      <div class="time" id="clockTime">--:--</div>
+      <div class="date" id="clockDate">—</div>
+    </div>
+  </header>
+
+  <div class="hazard"></div>
+
+  <main>
+
+    <!-- SLIDE 1 — OVERVIEW -->
+    <section class="slide active" data-slide="0">
+      <div class="slide-title">Andamento das obras — visão geral</div>
+      <div class="grid-cards" id="overviewGrid"></div>
+    </section>
+
+    <!-- SLIDE 2 — FOCUS PROJECT A -->
+    <section class="slide" data-slide="1">
+      <div class="slide-title">Projeto em destaque</div>
+      <div class="focus" id="focusA"></div>
+    </section>
+
+    <!-- SLIDE 3 — FOCUS PROJECT B -->
+    <section class="slide" data-slide="2">
+      <div class="slide-title">Projeto em destaque</div>
+      <div class="focus" id="focusB"></div>
+    </section>
+
+    <!-- SLIDE 4 — INFO / TREINAMENTO -->
+    <section class="slide" data-slide="3">
+      <div class="info-slide">
+        <div class="tag">Aviso da equipe de planejamento</div>
+        <h2>Treinamento de leitura de EAP/WBS<br>quinta-feira, 09h — Sala de Projetos</h2>
+        <p>Revisão prática de estrutura analítica de projeto (WBS) e cruzamento com cronograma MSPDI.
+        Traga notebook. Material será enviado por e-mail até quarta.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="footer-note">Fonte: <b>Planilha Google Sheets</b> · dados ilustrativos para este exemplo · última leitura <b id="updTime">—</b></div>
+    <div class="dots" id="dots"></div>
+  </footer>
+</div>
+
+<script>
+/* ---------- DADOS (troque pela leitura da sua planilha/Looker Studio) ---------- */
+const hoje = new Date();
+
+function diasRestantes(dataStr){
+  const alvo = new Date(dataStr);
+  return Math.round((alvo - hoje) / 86400000);
+}
+
+const obras = [
+  { code:"PTC-05085", client:"Syngenta", desc:"Instalação de novo gerador", loc:"Uberlândia / MG", entrega:"2026-10-26", pct:62 },
+  { code:"PTC-05125", client:"Syngenta", desc:"Substituição de gerador", loc:"Lucas do Rio Verde / MT", entrega:"2026-11-17", pct:48 },
+  { code:"PTC-05233", client:"AD'ORO", desc:"Elétrica — recepção e armazenagem de grãos (REV.10)", loc:"—", entrega:null, pct:71 },
+  { code:"PTC-05255", client:"BUNGE", desc:"Retrofit elétrico e automação", loc:"Cascavel / PR", entrega:null, pct:35 },
+  { code:"PTC-05290", client:"LDC", desc:"Elétrica — Armazém 145", loc:"Jataí / GO", entrega:null, pct:54 },
+];
+
+/* ---------- RENDER: overview ---------- */
+const grid = document.getElementById("overviewGrid");
+obras.forEach(o=>{
+  const dias = o.entrega ? diasRestantes(o.entrega) : null;
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML = `
+    <div class="code">${o.code}</div>
+    <div class="client">${o.client}</div>
+    <div class="desc">${o.desc}</div>
+    <div class="loc">${o.loc}</div>
+    <div class="gauge-bar">
+      <div class="row">
+        <span class="pct">${o.pct}%</span>
+        <span class="days">${dias!==null ? dias+" dias p/ entrega" : "em execução"}</span>
+      </div>
+      <div class="track">
+        <div class="fill" style="width:${o.pct}%"></div>
+        <div class="ticks">${Array.from({length:10}).map(()=>"<i></i>").join("")}</div>
+      </div>
+    </div>`;
+  grid.appendChild(el);
+});
+
+/* ---------- RENDER: focus slides ---------- */
+function ringSVG(pct, size=300, stroke=16){
+  const r = (size-stroke)/2, c = r*2*Math.PI, off = c - (pct/100)*c;
+  return `<svg width="${size}" height="${size}">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#1E2D45" stroke-width="${stroke}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#F5A623" stroke-width="${stroke}"
+      stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function renderFocus(target, o, milestones){
+  const dias = o.entrega ? diasRestantes(o.entrega) : null;
+  document.getElementById(target).innerHTML = `
+    <div class="gauge-ring">
+      ${ringSVG(o.pct)}
+      <div class="center"><div class="num">${o.pct}%</div><div class="lbl">CONCLUÍDO</div></div>
+    </div>
+    <div class="info">
+      <div class="code">${o.code}</div>
+      <h2>${o.client} — ${o.loc!=="—"?o.loc:""}</h2>
+      <div class="sub">${o.desc}</div>
+      <div class="meta-row">
+        <div class="item"><div class="k">Entrega prevista</div><div class="v">${o.entrega ? new Date(o.entrega).toLocaleDateString('pt-BR') : "—"}</div></div>
+        <div class="item"><div class="k">Dias restantes</div><div class="v ${dias!==null && dias<45 ? 'warn':'ok'}">${dias!==null ? dias : "—"}</div></div>
+        <div class="item"><div class="k">Status</div><div class="v ok">Em andamento</div></div>
+      </div>
+      <div class="milestones">
+        <div class="k">Próximos marcos</div>
+        <ul>${milestones.map(m=>`<li><span class="dot"></span>${m}</li>`).join("")}</ul>
+      </div>
+    </div>`;
+}
+
+renderFocus("focusA", obras[0], [
+  "Conclusão da montagem eletromecânica do gerador",
+  "Comissionamento e testes de carga",
+  "Entrega técnica ao cliente"
+]);
+renderFocus("focusB", obras[1], [
+  "Mobilização do 2º bloco de equipe",
+  "Retirada do gerador substituído",
+  "Testes de sincronismo"
+]);
+
+/* ---------- ROTAÇÃO DE SLIDES ---------- */
+const slides = document.querySelectorAll(".slide");
+const dotsWrap = document.getElementById("dots");
+slides.forEach((_,i)=>{
+  const d = document.createElement("div");
+  d.className = "dot-wrap";
+  d.innerHTML = `<div class="prog"></div>`;
+  dotsWrap.appendChild(d);
+});
+const dotEls = dotsWrap.querySelectorAll(".dot-wrap");
+
+let current = 0;
+function showSlide(i){
+  slides.forEach(s=>s.classList.remove("active"));
+  slides[i].classList.add("active");
+  dotEls.forEach((d,idx)=>{
+    d.classList.remove("active","done");
+    if(idx < i) d.classList.add("done");
+    if(idx === i){ d.classList.add("active"); void d.offsetWidth; d.classList.remove("active"); void d.offsetWidth; d.classList.add("active"); }
+  });
+}
+showSlide(0);
+setInterval(()=>{
+  current = (current+1) % slides.length;
+  showSlide(current);
+}, 8000);
+
+/* ---------- RELÓGIO ---------- */
+function tick(){
+  const n = new Date();
+  document.getElementById("clockTime").textContent = n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById("clockDate").textContent = n.toLocaleDateString('pt-BR',{weekday:'long', day:'2-digit', month:'long'});
+  document.getElementById("updTime").textContent = n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+tick();
+setInterval(tick, 1000*30);
+
+/* ---------- EXEMPLO: como puxar dados reais de uma planilha publicada ----------
+   Publique a planilha (Arquivo > Compartilhar > Publicar na Web > CSV) e use:
+
+   fetch("https://docs.google.com/spreadsheets/d/SEU_ID/pub?output=csv")
+     .then(r => r.text())
+     .then(csv => {
+        // parseie o CSV e substitua o array `obras` acima
+        // depois chame novamente as funções de render
+     });
+
+   Rode isso dentro de um setInterval (ex.: a cada 15 min) para manter a TV
+   sempre atualizada sem precisar mexer no Fire Stick.
+------------------------------------------------------------------------------- */
+</script>
+
+</body>
+</html>
